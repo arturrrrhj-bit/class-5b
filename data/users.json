@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "username": "tatyana",
+    "role": "teacher",
+    "name": "Татьяна Борисовна",
+    "pass": "$2a$10$cw9NUjfouXT/4.3rfrl5buFEGdhk9ISJaDXAk.gfVVN7ubxjlYs3q"
+  },
+  {
+    "id": 2,
+    "username": "amelie",
+    "role": "counselor",
+    "name": "Амели Раджабли",
+    "pass": "$2a$10$GyLxSyxJkwJx.Xh78uR6RuyQ7moeeP/x7.eYSzxet2lHAYqkNsgP6"
+  },
+  {
+    "id": 3,
+    "username": "student",
+    "role": "student",
+    "name": "Ученик",
+    "pass": "$2a$10$N7xg3nBYogsOOn9WCzVjqORCQ5dZRVCeClOQCsar2yOkiLyH9d3RO"
+  }
+]

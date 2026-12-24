@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вход — 5 «Б»</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-body">
+  <div class="auth-card">
+    <div class="logo-badge big">5Б</div>
+    <h1>Вход на сайт класса</h1>
+    <p class="muted">Учитель, вожатая или ученик — введи свои данные.</p>
+    <form id="login-form">
+      <label>Логин
+        <input name="username" required placeholder="tatyana / amelie / student" autocomplete="username">
+      </label>
+      <label>Пароль
+        <input name="password" type="password" required autocomplete="current-password">
+      </label>
+      <button type="submit" class="btn">Войти</button>
+      <div id="err" class="err"></div>
+    </form>
+    <a href="index.html" class="back">← на главную</a>
+  </div>
+<script>
+  document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const err = document.getElementById('err');
+    err.textContent = '';
+    const r = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: f.get('username'), password: f.get('password') })
+    });
+    const d = await r.json();
+    if (!r.ok) { err.textContent = d.error || 'Ошибка'; return; }
+    location.href = d.role === 'student' ? 'index.html' : 'admin.html';
+  });
+</script>
+</body>
+</html>
