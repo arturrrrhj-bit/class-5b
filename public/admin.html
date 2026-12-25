@@ -5,6 +5,74 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Панель — 5 «Б»</title>
 <link rel="stylesheet" href="style.css">
+<style>
+  .compact-main { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+  .compact-main h1 { font-size: 20px; margin-bottom: 4px; }
+  .compact-main .muted { font-size: 13px; margin-bottom: 14px; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tabs button {
+    background: rgba(79,107,255,.10); color: var(--accent);
+    border: 1px solid rgba(79,107,255,.20); border-radius: 10px;
+    padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: all .15s;
+  }
+  .tabs button.active { background: linear-gradient(135deg, var(--accent), #8b5cf6); color: #fff; border-color: transparent; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; margin-bottom: 12px;
+    backdrop-filter: blur(10px); box-shadow: var(--shadow);
+  }
+  .card label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .card input, .card textarea, .card select {
+    width: 100%; margin-top: 4px; padding: 8px 10px; font-size: 14px;
+    border-radius: 10px; border: 1px solid var(--border); background: #fff;
+    color: var(--text); font: inherit;
+  }
+  .card input:focus, .card textarea:focus, .card select:focus {
+    outline: 2px solid rgba(79,107,255,.30); border-color: var(--accent);
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .btn-sm {
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    color: #fff; border: none; padding: 8px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: transform .15s, box-shadow .2s;
+  }
+  .btn-sm:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(79,107,255,.30); }
+  .btn-del {
+    background: transparent; border: 1px solid #f43f5e33; color: #f43f5e;
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+  }
+  .btn-del:hover { background: #f43f5e; color: #fff; }
+
+  .row-item {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; padding: 10px 12px; margin-bottom: 6px;
+    background: rgba(255,255,255,.6); border: 1px solid var(--border);
+    border-radius: 10px; font-size: 13px;
+  }
+  .row-item b { font-size: 14px; }
+  .tag {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 6px;
+    background: rgba(79,107,255,.12); color: var(--accent);
+  }
+  .tag.admin { background: rgba(244,63,94,.12); color: #f43f5e; }
+  .tag.teacher { background: rgba(255,138,61,.14); color: var(--accent2); }
+  .tag.counselor { background: rgba(139,92,246,.14); color: #8b5cf6; }
+  .tag.student { background: rgba(34,199,169,.14); color: #0f9d84; }
+
+  .news-body { font-size: 13px; color: var(--muted); margin: 4px 0 6px; }
+  .news-meta { font-size: 11px; color: var(--muted); opacity: .8; }
+
+  .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 18px 0; }
+</style>
 </head>
 <body>
 <header>
@@ -19,55 +87,65 @@
   </div>
 </header>
 
-<main class="wrap" style="padding-top:40px;">
+<main class="compact-main">
   <h1 id="title">Панель</h1>
   <p class="muted" id="who"></p>
 
-  <div id="tabs" style="display:flex;gap:10px;margin:20px 0;">
-    <button class="btn" data-tab="news">Новости</button>
-    <button class="btn" data-tab="users">Пользователи</button>
-    <button class="btn" data-tab="settings">Настройки</button>
+  <div class="tabs">
+    <button data-tab="news" class="active">Новости</button>
+    <button data-tab="users">Пользователи</button>
+    <button data-tab="settings">Настройки</button>
   </div>
 
   <!-- НОВОСТИ -->
   <section id="tab-news">
-    <form id="news-form" class="info-block">
-      <label>Дата <input name="date"></label>
-      <label>Тег <input name="tag"></label>
-      <label>Заголовок <input name="title" required></label>
-      <label>Текст <textarea name="text" rows="4" required></textarea></label>
-      <button type="submit" class="btn">Опубликовать</button>
+    <form id="news-form" class="card">
+      <div class="grid-2">
+        <label>Дата <input name="date" placeholder="1 сентября"></label>
+        <label>Тег <input name="tag" placeholder="важно"></label>
+      </div>
+      <label>Заголовок <input name="title" required placeholder="Заголовок новости"></label>
+      <label>Текст <textarea name="text" rows="2" required placeholder="Текст..."></textarea></label>
+      <button type="submit" class="btn-sm">Опубликовать</button>
     </form>
     <div id="news-list"></div>
   </section>
 
   <!-- ПОЛЬЗОВАТЕЛИ -->
   <section id="tab-users" style="display:none;">
-    <form id="user-form" class="info-block">
-      <label>Логин <input name="username" required></label>
-      <label>Пароль <input name="password" type="password" required></label>
-      <label>Имя <input name="name" placeholder="Иван Иванов"></label>
-      <label>Роль
-        <select name="role">
-          <option value="student">Ученик</option>
-          <option value="teacher">Учитель</option>
-          <option value="counselor">Вожатая</option>
-          <option value="admin">Администратор</option>
-        </select>
-      </label>
-      <button type="submit" class="btn">Создать</button>
+    <form id="user-form" class="card">
+      <div class="grid-2">
+        <label>Логин <input name="username" required></label>
+        <label>Пароль <input name="password" type="password" required></label>
+      </div>
+      <div class="grid-2">
+        <label>Имя <input name="name" placeholder="Иван Иванов"></label>
+        <label>Роль
+          <select name="role">
+            <option value="student">Ученик</option>
+            <option value="teacher">Учитель</option>
+            <option value="counselor">Вожатая</option>
+            <option value="admin">Администратор</option>
+          </select>
+        </label>
+      </div>
+      <button type="submit" class="btn-sm">Создать</button>
     </form>
     <div id="users-list"></div>
   </section>
 
   <!-- НАСТРОЙКИ -->
   <section id="tab-settings" style="display:none;">
-    <form id="settings-form" class="info-block">
-      <label>Класс <input name="className"></label>
-      <label>Учитель <input name="teacher"></label>
-      <label>Вожатая <input name="counselor"></label>
-      <label>Учебный год <input name="year"></label>
-      <button type="submit" class="btn">Сохранить</button>
+    <form id="settings-form" class="card">
+      <div class="grid-2">
+        <label>Класс <input name="className"></label>
+        <label>Учебный год <input name="year"></label>
+      </div>
+      <div class="grid-2">
+        <label>Учитель <input name="teacher"></label>
+        <label>Вожатая <input name="counselor"></label>
+      </div>
+      <button type="submit" class="btn-sm">Сохранить</button>
     </form>
   </section>
 </main>
@@ -80,29 +158,38 @@
   document.getElementById('title').textContent = `Панель — ${me.name}`;
 
   const canAdmin = me.role === 'admin';
-  document.getElementById('tab-users').style.display = canAdmin ? '' : 'none';
-  document.getElementById('tab-settings').style.display = canAdmin ? '' : 'none';
-  document.querySelector('[data-tab="users"]').style.display = canAdmin ? '' : 'none';
-  document.querySelector('[data-tab="settings"]').style.display = canAdmin ? '' : 'none';
+  const canPost = ['admin','teacher','counselor'].includes(me.role);
 
-  // tabs
-  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  if (!canAdmin) {
+    document.querySelector('[data-tab="users"]').style.display = 'none';
+    document.querySelector('[data-tab="settings"]').style.display = 'none';
+  }
+  if (!canPost) {
+    document.querySelector('[data-tab="news"]').style.display = 'none';
+  }
+
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
     document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
     document.getElementById('tab-' + b.dataset.tab).style.display = '';
   });
 
-  // ---------- news ----------
+  // ---------- NEWS ----------
   async function renderNews() {
     const news = await fetch('/api/news').then(r => r.json());
-    document.getElementById('news-list').innerHTML = news.map(n => `
-      <div class="info-block" style="margin-top:12px;">
-        <div class="news-top"><span class="news-date">${n.date || ''}</span><span class="news-tag">${n.tag || ''}</span></div>
-        <h3>${n.title}</h3><p>${n.text}</p>
-        <p class="muted" style="font-size:13px;">— ${n.author}</p>
-        <button class="btn ghost" data-del="${n.id}">Удалить</button>
+    const el = document.getElementById('news-list');
+    if (!news.length) { el.innerHTML = '<div class="empty">Новостей пока нет</div>'; return; }
+    el.innerHTML = news.map(n => `
+      <div class="row-item" style="align-items:flex-start;flex-direction:column;">
+        <div style="display:flex;justify-content:space-between;width:100%;gap:8px;">
+          <div><b>${n.title}</b> <span class="tag">${n.tag || ''}</span> <span class="news-meta">${n.date || ''} · ${n.author}</span></div>
+          <button class="btn-del" data-del="${n.id}">Удалить</button>
+        </div>
+        <div class="news-body">${n.text}</div>
       </div>`).join('');
     document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-      if (!confirm('Удалить?')) return;
+      if (!confirm('Удалить новость?')) return;
       await fetch('/api/news/' + b.dataset.del, { method: 'DELETE' });
       renderNews();
     });
@@ -114,14 +201,15 @@
     e.target.reset(); renderNews();
   };
 
-  // ---------- users ----------
+  // ---------- USERS ----------
   async function renderUsers() {
     if (!canAdmin) return;
     const users = await fetch('/api/users').then(r => r.json());
-    document.getElementById('users-list').innerHTML = users.map(u => `
-      <div class="info-block" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
-        <div><b>${u.name}</b> <span class="muted">(@${u.username})</span><br><span class="news-tag">${u.role}</span></div>
-        <button class="btn ghost" data-uid="${u.id}">Удалить</button>
+    const el = document.getElementById('users-list');
+    el.innerHTML = users.map(u => `
+      <div class="row-item">
+        <div><b>${u.name}</b> <span class="news-meta">@${u.username}</span> <span class="tag ${u.role}">${u.role}</span></div>
+        <button class="btn-del" data-uid="${u.id}">Удалить</button>
       </div>`).join('');
     document.querySelectorAll('[data-uid]').forEach(b => b.onclick = async () => {
       if (!confirm('Удалить пользователя?')) return;
@@ -138,7 +226,7 @@
     e.target.reset(); renderUsers();
   };
 
-  // ---------- settings ----------
+  // ---------- SETTINGS ----------
   async function loadSettings() {
     if (!canAdmin) return;
     const s = await fetch('/api/settings').then(r => r.json());
