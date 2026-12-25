@@ -121,3 +121,34 @@ footer b { color: var(--accent); }
   .hero { padding: 70px 0 40px; }
   .section-title { font-size: 22px; }
 }
+@media (max-width: 640px) {
+  header .wrap { padding: 0 12px; }
+  nav {
+    flex-direction: column;
+    height: auto;
+    padding: 10px 0;
+    gap: 8px;
+  }
+  nav ul {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+  .logo { font-size: 16px; }
+  .hero { padding: 50px 0 30px; }
+  .hero h1 { font-size: 32px; }
+  .hero p { font-size: 15px; padding: 0 12px; }
+  .stats { grid-template-columns: 1fr 1fr; margin-bottom: 36px; }
+  .stat { padding: 16px; }
+  .stat-num { font-size: 26px; }
+  .who { flex-direction: column; align-items: center; }
+  .chip { font-size: 13px; padding: 8px 14px; text-align: center; }
+  .section-title { font-size: 20px; margin: 40px 0 18px; }
+  .news-grid { grid-template-columns: 1fr; gap: 14px; }
+  .news-card { padding: 18px; }
+  .contacts-grid { grid-template-columns: 1fr; }
+  .person { padding: 18px; }
+  .wrap { padding: 0 12px; }
+  body { overflow-x: hidden; }
+  img, table, pre { max-width: 100%; }
+}
