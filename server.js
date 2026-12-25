@@ -1,14 +1,30 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const cookieParser = require('cookie-parser');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const SECRET = process.env.JWT_SECRET || 'change-me-in-prod';
-const DATA = path.join(__dirname, 'data');
+// на Railway данные лежат на томе, чтобы переживать деплои
+const DATA = process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
+const SECRET = process.env.JWT_SECRET || storedSecret();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+
+// случайный ключ сессий: создаётся один раз и хранится вместе с данными
+function storedSecret() {
+  const file = path.join(DATA, 'jwt-secret');
+  try {
+    const saved = fs.readFileSync(file, 'utf8');
+    if (saved) return saved;
+  } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  const secret = crypto.randomBytes(48).toString('hex');
+  fs.mkdirSync(DATA, { recursive: true });
+  fs.writeFileSync(file, secret, { mode: 0o600 });
+  return secret;
+}
 
 app.use(express.json());
 app.use(cookieParser());
@@ -24,19 +40,22 @@ function writeJSON(file, data) {
 }
 
 // ---------- пользователи ----------
-let users = readJSON('users.json', null);
-if (!users || !users.some(u => u.role === 'admin')) {
-  users = [
-    { id: 1, username: 'admin', role: 'admin', name: 'Администратор',
-      pass: bcrypt.hashSync('admin123', 10) },
-    { id: 2, username: 'tatyana', role: 'teacher', name: 'Татьяна Борисовна',
-      pass: bcrypt.hashSync('teacher123', 10) },
-    { id: 3, username: 'amelie', role: 'counselor', name: 'Амели Раджабли',
-      pass: bcrypt.hashSync('counselor123', 10) },
-    { id: 4, username: 'student', role: 'student', name: 'Ученик',
-      pass: bcrypt.hashSync('student123', 10) }
-  ];
-  writeJSON('users.json', users);
+let users = readJSON('users.json', []);
+
+// пароль администратора задаётся только переменной ADMIN_PASSWORD
+if (ADMIN_PASSWORD) {
+  let admin = users.find(u => u.username === 'admin');
+  if (!admin) {
+    admin = { id: 1, username: 'admin', name: 'Администратор' };
+    users.push(admin);
+  }
+  if (admin.role !== 'admin' || !admin.pass || !bcrypt.compareSync(ADMIN_PASSWORD, admin.pass)) {
+    admin.role = 'admin';
+    admin.pass = bcrypt.hashSync(ADMIN_PASSWORD, 10);
+    writeJSON('users.json', users);
+  }
+} else if (!users.some(u => u.role === 'admin')) {
+  console.warn('ADMIN_PASSWORD не задан: учётная запись администратора не создана');
 }
 
 let news = readJSON('news.json', [
@@ -55,8 +74,14 @@ let settings = readJSON('settings.json', {
 function auth(req, res, next) {
   const token = req.cookies.token;
   if (!token) return res.status(401).json({ error: 'Не авторизован' });
-  try { req.user = jwt.verify(token, SECRET); next(); }
+  let session;
+  try { session = jwt.verify(token, SECRET); }
   catch { return res.status(401).json({ error: 'Токен недействителен' }); }
+  // удалённые пользователи теряют доступ, роль берётся актуальная
+  const user = users.find(u => u.id === session.id);
+  if (!user) return res.status(401).json({ error: 'Не авторизован' });
+  req.user = { id: user.id, username: user.username, role: user.role, name: user.name };
+  next();
 }
 function role(...allowed) {
   return (req, res, next) => {
@@ -70,6 +95,8 @@ function role(...allowed) {
 app.post('/api/login', (req, res) => {
   const { username, password } = req.body;
   const user = users.find(u => u.username === username);
+  if (!users.some(u => u.role === 'admin'))
+    return res.status(503).json({ error: 'Вход не настроен: задайте переменную ADMIN_PASSWORD' });
   if (!user || !bcrypt.compareSync(password, user.pass))
     return res.status(400).json({ error: 'Неверный логин или пароль' });
 
