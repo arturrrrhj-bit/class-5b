@@ -189,4 +189,4 @@ app.put('/api/settings', auth, role('admin'), (req, res) => {
   res.json(settings);
 });
 
-app.listen(PORT, () => console.log(`Сайт класса: http://localhost:${PORT}`));
+app.listen(PORT, () => console.log(`Сайт класса: http://
