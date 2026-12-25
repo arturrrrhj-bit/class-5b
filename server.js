@@ -39,13 +39,11 @@ if (!users || !users.some(u => u.role === 'admin')) {
   writeJSON('users.json', users);
 }
 
-// ---------- новости ----------
 let news = readJSON('news.json', [
   { id: 1, date: '1 сентября', tag: 'старт', title: 'С Днём знаний!',
     text: 'Поздравляем всех с началом учебного года.', author: 'Татьяна Борисовна', createdAt: Date.now() }
 ]);
 
-// ---------- настройки сайта ----------
 let settings = readJSON('settings.json', {
   className: '5 «Б»',
   teacher: 'Татьяна Борисовна',
@@ -75,22 +73,56 @@ app.post('/api/login', (req, res) => {
   if (!user || !bcrypt.compareSync(password, user.pass))
     return res.status(400).json({ error: 'Неверный логин или пароль' });
 
+  // сессия навсегда — 10 лет и постоянная кука
   const token = jwt.sign(
     { id: user.id, username: user.username, role: user.role, name: user.name },
-    SECRET, { expiresIn: '7d' }
+    SECRET, { expiresIn: '3650d' }
   );
-  res.cookie('token', token, { httpOnly: true, sameSite: 'lax', maxAge: 7*24*3600*1000 });
+  res.cookie('token', token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: 10 * 365 * 24 * 3600 * 1000,
+    path: '/'
+  });
   res.json({ id: user.id, username: user.username, role: user.role, name: user.name });
 });
 
-app.post('/api/logout', (req, res) => {
-  res.clearCookie('token');
+// выход — только по подтверждению пароля
+app.post('/api/logout', auth, (req, res) => {
+  const { password } = req.body || {};
+  if (!password) return res.status(400).json({ error: 'Введите пароль для выхода' });
+  const user = users.find(u => u.id === req.user.id);
+  if (!user || !bcrypt.compareSync(password, user.pass))
+    return res.status(400).json({ error: 'Неверный пароль' });
+  res.clearCookie('token', { path: '/' });
   res.json({ ok: true });
 });
 
 app.get('/api/me', auth, (req, res) => res.json(req.user));
 
-// ---------- users (только админ) ----------
+// ---------- личный профиль ----------
+app.put('/api/profile', auth, (req, res) => {
+  const user = users.find(u => u.id === req.user.id);
+  if (!user) return res.status(404).json({ error: 'Не найден' });
+  const { name, oldPassword, newPassword } = req.body;
+
+  if (newPassword) {
+    if (!oldPassword || !bcrypt.compareSync(oldPassword, user.pass))
+      return res.status(400).json({ error: 'Неверный текущий пароль' });
+    user.pass = bcrypt.hashSync(newPassword, 10);
+  }
+  if (name) user.name = name;
+  writeJSON('users.json', users);
+
+  const token = jwt.sign(
+    { id: user.id, username: user.username, role: user.role, name: user.name },
+    SECRET, { expiresIn: '3650d' }
+  );
+  res.cookie('token', token, { httpOnly: true, sameSite: 'lax', maxAge: 10*365*24*3600*1000, path: '/' });
+  res.json({ id: user.id, username: user.username, role: user.role, name: user.name });
+});
+
+// ---------- users (админ) ----------
 app.get('/api/users', auth, role('admin'), (req, res) => {
   res.json(users.map(u => ({ id: u.id, username: u.username, role: u.role, name: u.name })));
 });
