@@ -20,64 +20,148 @@
 </header>
 
 <main class="wrap" style="padding-top:40px;">
-  <h1>Добавить новость</h1>
+  <h1 id="title">Панель</h1>
   <p class="muted" id="who"></p>
-  <form id="news-form" class="info-block" style="margin-top:20px;">
-    <label>Дата <input name="date" placeholder="например, 1 сентября"></label>
-    <label>Тег <input name="tag" placeholder="старт / важно / выезд"></label>
-    <label>Заголовок <input name="title" required></label>
-    <label>Текст <textarea name="text" rows="4" required></textarea></label>
-    <button type="submit" class="btn">Опубликовать</button>
-  </form>
 
-  <h2 class="section-title" style="margin-top:40px;">Опубликованные</h2>
-  <div id="list"></div>
+  <div id="tabs" style="display:flex;gap:10px;margin:20px 0;">
+    <button class="btn" data-tab="news">Новости</button>
+    <button class="btn" data-tab="users">Пользователи</button>
+    <button class="btn" data-tab="settings">Настройки</button>
+  </div>
+
+  <!-- НОВОСТИ -->
+  <section id="tab-news">
+    <form id="news-form" class="info-block">
+      <label>Дата <input name="date"></label>
+      <label>Тег <input name="tag"></label>
+      <label>Заголовок <input name="title" required></label>
+      <label>Текст <textarea name="text" rows="4" required></textarea></label>
+      <button type="submit" class="btn">Опубликовать</button>
+    </form>
+    <div id="news-list"></div>
+  </section>
+
+  <!-- ПОЛЬЗОВАТЕЛИ -->
+  <section id="tab-users" style="display:none;">
+    <form id="user-form" class="info-block">
+      <label>Логин <input name="username" required></label>
+      <label>Пароль <input name="password" type="password" required></label>
+      <label>Имя <input name="name" placeholder="Иван Иванов"></label>
+      <label>Роль
+        <select name="role">
+          <option value="student">Ученик</option>
+          <option value="teacher">Учитель</option>
+          <option value="counselor">Вожатая</option>
+          <option value="admin">Администратор</option>
+        </select>
+      </label>
+      <button type="submit" class="btn">Создать</button>
+    </form>
+    <div id="users-list"></div>
+  </section>
+
+  <!-- НАСТРОЙКИ -->
+  <section id="tab-settings" style="display:none;">
+    <form id="settings-form" class="info-block">
+      <label>Класс <input name="className"></label>
+      <label>Учитель <input name="teacher"></label>
+      <label>Вожатая <input name="counselor"></label>
+      <label>Учебный год <input name="year"></label>
+      <button type="submit" class="btn">Сохранить</button>
+    </form>
+  </section>
 </main>
 
 <script>
-  (async () => {
-    const me = await fetch('/api/me').then(r => r.ok ? r.json() : null);
-    if (!me) location.href = 'login.html';
-    document.getElementById('who').textContent = `${me.name} · ${me.role}`;
+(async () => {
+  const me = await fetch('/api/me').then(r => r.ok ? r.json() : null);
+  if (!me) { location.href = 'login.html'; return; }
+  document.getElementById('who').textContent = `${me.name} · ${me.role}`;
+  document.getElementById('title').textContent = `Панель — ${me.name}`;
 
-    async function render() {
-      const news = await fetch('/api/news').then(r => r.json());
-      const list = document.getElementById('list');
-      list.innerHTML = news.map(n => `
-        <div class="info-block" style="margin-top:12px;">
-          <div class="news-top"><span class="news-date">${n.date}</span><span class="news-tag">${n.tag}</span></div>
-          <h3>${n.title}</h3>
-          <p>${n.text}</p>
-          <p class="muted" style="font-size:13px;margin-top:8px;">— ${n.author}</p>
-          <button class="btn ghost" data-del="${n.id}">Удалить</button>
-        </div>`).join('');
-      list.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-        if (!confirm('Удалить новость?')) return;
-        await fetch('/api/news/' + b.dataset.del, { method: 'DELETE' });
-        render();
-      });
-    }
+  const canAdmin = me.role === 'admin';
+  document.getElementById('tab-users').style.display = canAdmin ? '' : 'none';
+  document.getElementById('tab-settings').style.display = canAdmin ? '' : 'none';
+  document.querySelector('[data-tab="users"]').style.display = canAdmin ? '' : 'none';
+  document.querySelector('[data-tab="settings"]').style.display = canAdmin ? '' : 'none';
 
-    document.getElementById('news-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const f = new FormData(e.target);
-      await fetch('/api/news', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.fromEntries(f))
-      });
-      e.target.reset();
-      render();
+  // tabs
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+    document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+    document.getElementById('tab-' + b.dataset.tab).style.display = '';
+  });
+
+  // ---------- news ----------
+  async function renderNews() {
+    const news = await fetch('/api/news').then(r => r.json());
+    document.getElementById('news-list').innerHTML = news.map(n => `
+      <div class="info-block" style="margin-top:12px;">
+        <div class="news-top"><span class="news-date">${n.date || ''}</span><span class="news-tag">${n.tag || ''}</span></div>
+        <h3>${n.title}</h3><p>${n.text}</p>
+        <p class="muted" style="font-size:13px;">— ${n.author}</p>
+        <button class="btn ghost" data-del="${n.id}">Удалить</button>
+      </div>`).join('');
+    document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!confirm('Удалить?')) return;
+      await fetch('/api/news/' + b.dataset.del, { method: 'DELETE' });
+      renderNews();
     });
+  }
+  document.getElementById('news-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    await fetch('/api/news', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(f) });
+    e.target.reset(); renderNews();
+  };
 
-    document.getElementById('logout').onclick = async (e) => {
-      e.preventDefault();
-      await fetch('/api/logout', { method: 'POST' });
-      location.href = 'index.html';
-    };
+  // ---------- users ----------
+  async function renderUsers() {
+    if (!canAdmin) return;
+    const users = await fetch('/api/users').then(r => r.json());
+    document.getElementById('users-list').innerHTML = users.map(u => `
+      <div class="info-block" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div><b>${u.name}</b> <span class="muted">(@${u.username})</span><br><span class="news-tag">${u.role}</span></div>
+        <button class="btn ghost" data-uid="${u.id}">Удалить</button>
+      </div>`).join('');
+    document.querySelectorAll('[data-uid]').forEach(b => b.onclick = async () => {
+      if (!confirm('Удалить пользователя?')) return;
+      await fetch('/api/users/' + b.dataset.uid, { method: 'DELETE' });
+      renderUsers();
+    });
+  }
+  document.getElementById('user-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const r = await fetch('/api/users', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(f) });
+    const d = await r.json();
+    if (!r.ok) { alert(d.error || 'Ошибка'); return; }
+    e.target.reset(); renderUsers();
+  };
 
-    render();
-  })();
+  // ---------- settings ----------
+  async function loadSettings() {
+    if (!canAdmin) return;
+    const s = await fetch('/api/settings').then(r => r.json());
+    const form = document.getElementById('settings-form');
+    Object.entries(s).forEach(([k, v]) => { if (form[k]) form[k].value = v; });
+  }
+  document.getElementById('settings-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    await fetch('/api/settings', { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(f) });
+    alert('Сохранено');
+  };
+
+  document.getElementById('logout').onclick = async (e) => {
+    e.preventDefault();
+    await fetch('/api/logout', { method: 'POST' });
+    location.href = 'index.html';
+  };
+
+  renderNews();
+  renderUsers();
+  loadSettings();
+})();
 </script>
 </body>
 </html>
